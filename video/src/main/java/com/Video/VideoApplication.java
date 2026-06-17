@@ -1,9 +1,11 @@
-package com.example.demo;
+package com.Video;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 @SpringBootApplication
+@EnableAsync
 public class VideoApplication {
 
 	public static void main(String[] args) {
