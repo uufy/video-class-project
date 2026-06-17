@@ -1,8 +1,10 @@
 package com.Video.config;
 
+import com.Video.memory.RedisChatMemoryRepository;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,5 +28,10 @@ public class SpringAIConfig {
     @Bean
     public Advisor loggerAdvisor() {
         return new SimpleLoggerAdvisor();
+    }
+
+    @Bean
+    public ChatMemoryRepository redisChatMemoryRepository(){
+        return new RedisChatMemoryRepository();
     }
 }
