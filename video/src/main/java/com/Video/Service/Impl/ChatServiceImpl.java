@@ -4,7 +4,9 @@ import com.Video.Enums.ChatEventTypeEnum;
 import com.Video.Service.ChatService;
 import com.Video.VO.ChatEventVO;
 import com.Video.config.SystemPromptConfig;
+import org.apache.catalina.User;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -31,17 +33,19 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public Flux<ChatEventVO> chat(String sessionId, String question) {
+        String conversationId = ChatService.getConversationId(sessionId);
         return chatClient.prompt()
                 .system(promptSystem -> promptSystem
                         .text(systemPromptConfig.getChatSystemMessage().get())
                         .params(Map.of("now", LocalDateTime.now()))
                 )
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID,conversationId))//设置对话记忆中的对话id
                 .user(question)
                 .stream()
                 .chatResponse()
                 .doFirst(()->redisTemplate.opsForValue().setIfAbsent(sessionId, Boolean.TRUE,30, TimeUnit.SECONDS))
                 .doOnError(throwable -> redisTemplate.opsForValue().setIfAbsent(sessionId,Boolean.FALSE,2, TimeUnit.SECONDS))
-                .doOnComplete(()-> redisTemplate.opsForValue().setIfAbsent(sessionId,Boolean.FALSE,2, TimeUnit.SECONDS))
+//                .doOnComplete(()-> redisTemplate.opsForValue().setIfAbsent(sessionId,Boolean.FALSE,2, TimeUnit.SECONDS))
                 .takeWhile(response -> Boolean.TRUE.equals(redisTemplate.opsForValue().get(sessionId)))
                 .map(chatresponse ->{
                     String text= chatresponse.getResult().getOutput().getText();

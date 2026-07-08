@@ -2,23 +2,32 @@ package com.Video.config;
 
 import com.Video.memory.RedisChatMemoryRepository;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.ChatMemoryRepository;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class SpringAIConfig {
 
+    @Value("${video.ai.memory.max:10}")
+    private Integer maxMessages;
+
+
     /**
      * 配置 ChatClient
      */
     @Bean
     public ChatClient chatClient(ChatClient.Builder chatClientBuilder,
-                                 Advisor loggerAdvisor) {  // 日志记录器
+                                 Advisor loggerAdvisor,
+                                 Advisor messageChatMemoryAdvisor) {  // 日志记录器
         return chatClientBuilder
-                .defaultAdvisors(loggerAdvisor) //添加 Advisor 功能增强
+                .defaultAdvisors(loggerAdvisor,messageChatMemoryAdvisor) //添加 Advisor 功能增强
                 .build();
     }
 
@@ -33,5 +42,19 @@ public class SpringAIConfig {
     @Bean
     public ChatMemoryRepository redisChatMemoryRepository(){
         return new RedisChatMemoryRepository();
+    }
+
+    @Bean
+    public ChatMemory chatMemory(ChatMemoryRepository chatMemoryRepository){
+        return MessageWindowChatMemory.builder()
+                .chatMemoryRepository(chatMemoryRepository)
+                .maxMessages(this.maxMessages)
+                .build();
+    }
+
+
+    @Bean
+    public Advisor messageChatMemoryAdvisor(ChatMemory chatMemory){
+        return MessageChatMemoryAdvisor.builder(chatMemory).build();
     }
 }

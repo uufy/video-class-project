@@ -133,6 +133,24 @@
 			<artifactId>commons-pool2</artifactId>
 		</dependency>
 
+		<!-- 例如：只使用核心工具和HTTP模块 -->
+		<dependency>
+			<groupId>cn.hutool</groupId>
+			<artifactId>hutool-core</artifactId>
+			<version>5.8.40</version>
+		</dependency>
+		<dependency>
+			<groupId>cn.hutool</groupId>
+			<artifactId>hutool-http</artifactId>
+			<version>5.8.40</version>
+		</dependency>
+<!--		我想要引入hutool的json模块-->
+		<dependency>
+			<groupId>cn.hutool</groupId>
+			<artifactId>hutool-json</artifactId>
+			<version>5.8.40</version>
+		</dependency>
+
 
 	</dependencies>
 

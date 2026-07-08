@@ -1,5 +1,7 @@
 package com.Video.memory;
 
+import cn.hutool.core.collection.CollStreamUtil;
+import cn.hutool.core.stream.StreamUtil;
 import org.apache.el.stream.Stream;
 import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.ai.chat.messages.Message;
@@ -7,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.amqp.RabbitProperties;
 import org.springframework.data.redis.core.BoundListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Component;
 import org.springframework.util.StreamUtils;
 import org.springframework.util.StringUtils;
 
@@ -14,20 +17,22 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+
 public class RedisChatMemoryRepository implements ChatMemoryRepository {
 
     @Autowired
-    private RedisTemplate redisTemplate;
+    private RedisTemplate<String,Object> redisTemplate;
 
     private static final String DEFAULT_PREFIX="CHAT:";
-    private final String prefix;
 
-    public RedisChatMemoryRepository(String prefix){
-        this.prefix=prefix;
-    }
+    private final String prefix;
 
     public RedisChatMemoryRepository(){
         this.prefix=DEFAULT_PREFIX;
+    }
+
+    public RedisChatMemoryRepository(String prefix){
+        this.prefix=prefix;
     }
 
 
@@ -51,7 +56,13 @@ public class RedisChatMemoryRepository implements ChatMemoryRepository {
 
     @Override
     public List<Message> findByConversationId(String conversationId) {
-        return null;
+
+        String key = this.getKey(conversationId);
+        BoundListOperations listOps = redisTemplate.boundListOps(key);
+
+        List<String> messages = listOps.range(0, -1);
+
+        return CollStreamUtil.toList(messages,MessageUtil::toMessage);
     }
 
     @Override
@@ -63,7 +74,7 @@ public class RedisChatMemoryRepository implements ChatMemoryRepository {
         this.deleteByConversationId(conversationId);
 
 
-        messages.forEach(messsage -> listOps.rightPush(messsage));
+        messages.forEach(messsage -> listOps.rightPush(MessageUtil.toJson(messsage)));
 
     }
 
